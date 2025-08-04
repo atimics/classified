@@ -1,9 +1,12 @@
 version: '3.8'
 
 services:
+
   postgres:
     image: pgvector/pgvector:pg16
     container_name: eliza-postgres
+    networks:
+      - eliza-network
     environment:
       POSTGRES_USER: eliza
       POSTGRES_PASSWORD: eliza_secure_pass
@@ -21,10 +24,14 @@ services:
   ollama:
     image: ollama/ollama:latest
     container_name: eliza-ollama
+    networks:
+      - eliza-network
     volumes:
       - ollama_data:/root/.ollama
     ports:
-      - '11434:11434'
+      - '11435:11434'  # Using 11435 to avoid conflicts
+    mem_limit: 2g  # Ensure enough memory for qwen3:0.6b (needs 1GB + overhead)
+    memswap_limit: 2g  # Disable swap to prevent performance issues
     healthcheck:
       test: ['CMD-SHELL', 'curl -f http://localhost:11434/api/version || exit 1']
       interval: 10s
@@ -39,20 +46,28 @@ services:
     depends_on:
       - postgres
       - ollama
+    networks:
+      - eliza-network
+    mem_limit: 1g  # Agent service memory limit
+    memswap_limit: 1g  # Disable swap
     ports:
       - '7777:7777'
       - '5900:5900' # VNC port for agent desktop viewing (mapped to 5900 to avoid conflict)
     environment:
-      - NODE_ENV=production
+      - NODE_ENV=development
       - PORT=7777
-      - LOG_LEVEL=info
+      - LOG_LEVEL=debug
       - POSTGRES_URL=postgresql://eliza:eliza_secure_pass@eliza-postgres:5432/eliza
       - DATABASE_URL=postgresql://eliza:eliza_secure_pass@eliza-postgres:5432/eliza
+      - MODEL_PROVIDER=ollama
+      - EMBEDDING_PROVIDER=ollama
+      - TEXT_PROVIDER=ollama
       - OLLAMA_BASE_URL=http://eliza-ollama:11434
       - OLLAMA_API_ENDPOINT=http://eliza-ollama:11434/api
+      - OLLAMA_SMALL_MODEL=qwen3:0.6b
+      - OLLAMA_LARGE_MODEL=qwen3:0.6b
+      - OLLAMA_EMBEDDING_MODEL=nomic-embed-text:latest
       - RESET_DB=false
-      - OPENAI_API_KEY=${OPENAI_API_KEY}
-      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
       - BROWSERBASE_API_KEY=${BROWSERBASE_API_KEY}
       - BROWSERBASE_PROJECT_ID=${BROWSERBASE_PROJECT_ID}
       - CAPSOLVER_API_KEY=${CAPSOLVER_API_KEY}
@@ -61,6 +76,13 @@ services:
       - ENABLE_VISION=true
       - VISION_SCREEN_ENABLED=true
       - AUTO_START_VNC_CAPTURE=true
+      - AUTONOMY_ENABLED=true
+      - AUTONOMY_AUTO_START=true
+      - LOAD_DOCS_ON_STARTUP=true
+      - CTX_KNOWLEDGE_ENABLED=true
+      - USE_POSTGRESQL=true
+      - DISABLE_PGLITE=true
+      - DOCKER_CONTAINER=true
     volumes:
       - ./knowledge:/app/knowledge
       - ./data:/app/data
@@ -72,6 +94,10 @@ services:
       timeout: 10s
       retries: 3
       start_period: 120s
+
+networks:
+  eliza-network:
+    driver: bridge
 
 volumes:
   postgres_data:
