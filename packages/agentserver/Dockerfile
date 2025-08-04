@@ -104,25 +104,24 @@ RUN ARCH=$(uname -m) && \
 # Set working directory
 WORKDIR /app
 
-# Add cache busting argument
-ARG CACHE_BUST=1
+# Copy the prebuilt binary for the correct architecture FIRST
+# This should be one of the last steps to minimize cache invalidation
 ARG TARGETARCH=arm64
-RUN echo "Target architecture: ${TARGETARCH}"
-RUN echo "Cache bust: ${CACHE_BUST}"
-
-# Copy the prebuilt binary for the correct architecture
-# Using a more explicit approach to ensure proper path resolution
 COPY packages/agentserver/dist-binaries/server-linux-arm64 ./server-arm64
 COPY packages/agentserver/dist-binaries/server-linux-amd64 ./server-amd64
 RUN if [ "${TARGETARCH}" = "arm64" ]; then mv ./server-arm64 ./server && rm -f ./server-amd64; else mv ./server-amd64 ./server && rm -f ./server-arm64; fi
 
-# Copy scripts and configuration
+# Copy scripts and configuration (these change less frequently)
 COPY packages/agentserver/scripts/health-check.sh ./health-check.sh
 COPY packages/agentserver/vnc-autostart.sh ./vnc-autostart.sh
 COPY packages/agentserver/verify-display.sh ./verify-display.sh
 COPY packages/agentserver/stagehand-wrapper.sh ./stagehand-wrapper.sh
 RUN chmod +x ./server ./health-check.sh ./vnc-autostart.sh ./verify-display.sh ./stagehand-wrapper.sh && \
     chown eliza:eliza ./server ./health-check.sh ./vnc-autostart.sh ./verify-display.sh ./stagehand-wrapper.sh
+
+# Add cache busting argument LATE in the build to preserve earlier layer caches
+ARG CACHE_BUST=1
+RUN echo "Cache bust: ${CACHE_BUST}" && echo "Target architecture: ${TARGETARCH}"
 
 # Create directories with correct permissions
 RUN mkdir -p /app/data /app/logs /app/knowledge /home/eliza/.vnc && \

@@ -1,0 +1,89 @@
+# Dockerignore for ElizaOS Agent Server Build
+# This file dramatically improves build performance by excluding unnecessary files
+
+# === CRITICAL: Exclude largest directories ===
+# Game package (6.6GB) - not needed for agent server
+packages/game/
+# Most plugin packages not needed for core agent
+packages/plugin-*/
+# Re-include only needed plugins
+!packages/plugin-stagehand/
+
+# === Node.js and dependencies ===
+node_modules/
+# Keep root lockfiles for dependency resolution
+!bun.lock
+!package.json
+
+# === Development and build artifacts ===
+**/dist/
+**/build/
+**/target/
+**/coverage/
+**/.turbo/
+**/.next/
+**/out/
+
+# === Git and development files ===
+.git/
+.github/
+**/.gitignore
+**/.prettierrc*
+**/.eslintrc*
+**/tsconfig.*.json
+# Keep main tsconfig for potential build needs
+!tsconfig.json
+
+# === IDE and editor files ===
+.vscode/
+.cursor/
+**/*.swp
+**/*.swo
+**/*~
+
+# === OS files ===
+.DS_Store
+Thumbs.db
+
+# === Logs and temporary files ===
+**/logs/
+**/*.log
+**/tmp/
+**/temp/
+
+# === Test files ===
+**/test/
+**/tests/
+**/*.test.*
+**/*.spec.*
+
+# === Documentation ===
+**/README.md
+**/CHANGELOG.md
+**/docs/
+
+# === Deployment configs (keep lightweight ones) ===
+deployment/linux-stores/
+deployment/mac-app-store/
+deployment/microsoft-store/
+deployment/steam/
+
+# === Environment files ===
+**/.env*
+!**/.env.example
+
+# === License files (keep main one) ===
+**/LICENSE
+!LICENSE
+
+# === Specific large files to exclude ===
+# Tauri artifacts
+**/src-tauri/target/
+# Webpack bundles
+**/webpack-stats.json
+# Sourcemaps
+**/*.map
+
+# === Keep essential agentserver files ===
+# The ! prefix re-includes files after exclusion
+!packages/agentserver/
